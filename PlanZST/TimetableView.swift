@@ -37,6 +37,7 @@ struct TimetableView: View {
                     .padding(.horizontal, 16).padding(.vertical, 8)
                     .background(PlanColors.tone(scheme))
                 }
+                if let plan = shownPlan { NowBanner(plan: plan, group: shownGroup, now: now) }
                 dayPicker
                 if let plan = shownPlan {
                     TabView(selection: $day) {
@@ -139,16 +140,20 @@ struct DayView: View {
                 if last < 0 { FreeBox(text: "Brak lekcji") }
                 ForEach(0..<(last + 1), id: \.self) { i in
                     let slot = plan.slots[i]
-                    let current = isToday && (slot.startMinutes...slot.endMinutes).contains(mins)
+                    let current = isToday && mins >= slot.startMinutes && mins < slot.endMinutes
                     HStack(alignment: .top, spacing: 8) {
-                        VStack(alignment: .trailing) {
-                            Text(slot.start)
-                            Text(slot.end)
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("\(slot.nr).").font(.body.bold())
+                                .foregroundStyle(current ? PlanColors.primary(scheme) : PlanColors.ink(scheme))
+                            Group {
+                                Text(slot.start)
+                                Text(slot.end)
+                            }
+                            .font(.caption.weight(current ? .heavy : .regular))
+                            .foregroundStyle(current ? PlanColors.primary(scheme) : PlanColors.muted(scheme))
                         }
-                        .font(.caption.weight(current ? .heavy : .regular))
-                        .foregroundStyle(current ? PlanColors.primary(scheme) : PlanColors.muted(scheme))
                         .frame(width: 44, alignment: .trailing)
-                        .padding(.top, 8)
+                        .padding(.top, 4)
                         VStack(spacing: 4) {
                             if cells[i].isEmpty { FreeBox(text: "Wolne") }
                             ForEach(cells[i], id: \.self) { LessonCard(lesson: $0, current: current) }
@@ -197,5 +202,52 @@ struct FreeBox: View {
             .padding(.horizontal, 12).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(PlanColors.line(scheme), style: StrokeStyle(lineWidth: 1, dash: [4])))
+    }
+}
+
+/// Pasek „Teraz”: numer trwającej lekcji, przerwa z następną lekcją albo koniec lekcji.
+struct NowBanner: View {
+    let plan: ClassPlan
+    let group: Int?
+    let now: Date
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        if let t = texts() {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t.title).font(.subheadline.bold())
+                Text(t.sub).font(.subheadline)
+            }
+            .foregroundStyle(PlanColors.ink(scheme))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(PlanColors.tone(scheme))
+        }
+    }
+
+    private func texts() -> (title: String, sub: String)? {
+        let cal = Calendar(identifier: .gregorian)
+        let day = (cal.component(.weekday, from: now) + 5) % 7
+        guard day < plan.days.count else { return nil }
+        let minute = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
+        guard let st = nowStatus(plan: plan, day: day, group: group, minute: minute) else { return nil }
+        func what(_ slot: Int) -> String {
+            let ls = plan.lessons(day: day, slot: slot, group: group)
+            if ls.isEmpty { return "okienko" }
+            return ls.map { displaySubject($0.subject) + ($0.room.isEmpty ? "" : ", sala \($0.room)") }.joined(separator: " / ")
+        }
+        switch st {
+        case let .during(i, left):
+            let s = plan.slots[i]
+            return ("Teraz: lekcja \(s.nr) (\(s.start)–\(s.end))", "\(what(i)) · do końca \(left) min")
+        case let .breakTime(i, to):
+            let s = plan.slots[i]
+            return ("Przerwa · za \(to) min lekcja \(s.nr)", "\(s.start): \(what(i))")
+        case let .before(i, _):
+            let s = plan.slots[i]
+            return ("Pierwsza lekcja dziś: \(s.nr) o \(s.start)", what(i))
+        case .after:
+            return ("Koniec lekcji na dziś", "Następne zajęcia w kolejnym dniu planu")
+        }
     }
 }

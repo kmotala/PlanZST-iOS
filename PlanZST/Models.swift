@@ -123,3 +123,30 @@ func nextReminder(plan: ClassPlan, group: Int?, minutesBefore: Int, after: Date,
     }
     return nil
 }
+
+/// Co dzieje się teraz w danym dniu (dla wybranej grupy).
+enum NowStatus: Equatable {
+    /// Trwa lekcja `slot` (numer z planu: plan.slots[slot].nr).
+    case during(slot: Int, minutesLeft: Int)
+    /// Przerwa; następna lekcja ucznia to `nextSlot`.
+    case breakTime(nextSlot: Int, minutesTo: Int)
+    /// Przed pierwszą lekcją ucznia w tym dniu.
+    case before(firstSlot: Int, minutesTo: Int)
+    /// Po ostatniej lekcji ucznia.
+    case after
+}
+
+/// Stan „teraz” dla dnia `day` o minucie dnia `minute`. Numer lekcji liczy się według dzwonków,
+/// a lekcje ucznia (z uwzględnieniem grupy) wyznaczają początek i koniec dnia. nil = brak lekcji.
+func nowStatus(plan: ClassPlan, day: Int, group: Int?, minute: Int) -> NowStatus? {
+    let has = plan.slots.indices.filter { !plan.lessons(day: day, slot: $0, group: group).isEmpty }
+    guard let first = has.first, let last = has.last else { return nil }
+    let s = plan.slots
+    if minute < s[first].startMinutes { return .before(firstSlot: first, minutesTo: s[first].startMinutes - minute) }
+    if minute >= s[last].endMinutes { return .after }
+    if let i = s.indices.first(where: { minute >= s[$0].startMinutes && minute < s[$0].endMinutes }) {
+        return .during(slot: i, minutesLeft: s[i].endMinutes - minute)
+    }
+    let next = has.first { s[$0].startMinutes > minute }!
+    return .breakTime(nextSlot: next, minutesTo: s[next].startMinutes - minute)
+}
