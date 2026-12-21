@@ -9,7 +9,9 @@
   "sourceURL": "https://raw.githubusercontent.com/kmotala/PlanZST-iOS/main/altstore/source.json",
   "tintColor": "#286DC0",
   "nsfw": false,
-  "featuredApps": ["pl.zst.plan"],
+  "featuredApps": [
+    "pl.zst.plan"
+  ],
   "apps": [
     {
       "name": "Plan ZST",
@@ -20,12 +22,32 @@
       "iconURL": "https://raw.githubusercontent.com/kmotala/PlanZST-iOS/main/altstore/icon.png",
       "tintColor": "#286DC0",
       "category": "utilities",
-      "versions": [],
+      "versions": [
+        {
+          "version": "1.1",
+          "buildVersion": "1",
+          "date": "2026-12-21T13:18:20Z",
+          "localizedDescription": "Pierwsze wydanie w AltStore: plan lekcji, wybór klasy i grupy, podgląd innych klas, przypomnienia z wyborem dźwięku.",
+          "downloadURL": "https://github.com/kmotala/PlanZST-iOS/releases/download/v1.1/PlanZST.ipa",
+          "size": 452296,
+          "minOSVersion": "17.0"
+        }
+      ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
       }
     }
   ],
-  "news": []
+  "news": [
+    {
+      "title": "Plan ZST 1.1",
+      "identifier": "release-1.1",
+      "date": "2026-12-21T13:18:20Z",
+      "caption": "Pierwsze wydanie w AltStore: plan lekcji, wybór klasy i grupy, podgląd innych klas, przypomnienia z wyborem dźwięku.",
+      "tintColor": "#286DC0",
+      "appID": "pl.zst.plan",
+      "notify": true
+    }
+  ]
 }
