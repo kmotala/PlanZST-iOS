@@ -175,7 +175,6 @@ final class PlanStore: ObservableObject {
             sound: sound
         )
     }
-    }
 
     private func resolvePlanURL() async -> String {
         if autoPlanURL { return Self.currentPlanURL }
