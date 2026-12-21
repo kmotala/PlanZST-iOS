@@ -11,11 +11,8 @@ Nowe wersje pojawiają się w AltStore w zakładce **Updates**.
 
 ## Dla autora: wydanie nowej wersji
 1. Wpisz opis zmian w `altstore/whatsnew.txt` i wypchnij go na `main`.
-2. Utwórz tag z numerem wersji i wypchnij go:
-   ```
-   git tag v1.1
-   git push origin v1.1
-   ```
+2. Na GitHubie: **Actions** → **Wydanie AltStore** → **Run workflow** → wpisz numer wersji (np. `1.1`).
+   (Można też wypchnąć tag: `git tag v1.1 && git push origin v1.1`.)
 3. Workflow **Wydanie AltStore** zbuduje IPA, utworzy GitHub Release z plikiem `PlanZST.ipa`
    i dopisze wersję (rozmiar, data, link) na początek `altstore/source.json`.
 

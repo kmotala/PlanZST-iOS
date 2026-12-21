@@ -1,7 +1,13 @@
 name: Wydanie AltStore
-# Uruchamia się po wypchnięciu tagu, np.:  git tag v1.1 && git push origin v1.1
+# Uruchom ręcznie: Actions → „Wydanie AltStore” → Run workflow → wpisz wersję (np. 1.1).
+# Albo wypchnij tag:  git tag v1.1 && git push origin v1.1
 # Buduje IPA, publikuje je w GitHub Releases i dopisuje wersję do altstore/source.json.
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Numer wersji, np. 1.0"
+        required: true
   push:
     tags: ['v*']
 permissions:
@@ -17,7 +23,9 @@ jobs:
       - name: Numer wersji
         id: v
         run: |
-          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          if [ -n "${{ inputs.version }}" ]; then V="${{ inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "tag=v$V" >> "$GITHUB_OUTPUT"
           echo "build=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
       - name: Budowanie IPA (bez podpisu, AltStore podpisuje przy instalacji)
         run: |
@@ -32,13 +40,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" PlanZST.ipa \
+          gh release create "${{ steps.v.outputs.tag }}" PlanZST.ipa --target main \
             --title "Plan ZST ${{ steps.v.outputs.version }}" --notes-file altstore/whatsnew.txt
       - name: Aktualizacja źródła AltStore
         run: |
           V="${{ steps.v.outputs.version }}"; B="${{ steps.v.outputs.build }}"
           SIZE=$(stat -f%z PlanZST.ipa)
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/PlanZST.ipa"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${{ steps.v.outputs.tag }}/PlanZST.ipa"
           DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           jq --arg v "$V" --arg b "$B" --arg url "$URL" --arg date "$DATE" --argjson size "$SIZE" \
              --rawfile notes altstore/whatsnew.txt '
