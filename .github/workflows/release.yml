@@ -1,0 +1,55 @@
+name: Wydanie AltStore
+# Uruchamia się po wypchnięciu tagu, np.:  git tag v1.1 && git push origin v1.1
+# Buduje IPA, publikuje je w GitHub Releases i dopisuje wersję do altstore/source.json.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Numer wersji
+        id: v
+        run: |
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "build=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - name: Budowanie IPA (bez podpisu, AltStore podpisuje przy instalacji)
+        run: |
+          xcodebuild -project PlanZST.xcodeproj -scheme PlanZST -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            MARKETING_VERSION=${{ steps.v.outputs.version }} CURRENT_PROJECT_VERSION=${{ steps.v.outputs.build }} \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/PlanZST.app Payload/
+          zip -qry PlanZST.ipa Payload
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" PlanZST.ipa \
+            --title "Plan ZST ${{ steps.v.outputs.version }}" --notes-file altstore/whatsnew.txt
+      - name: Aktualizacja źródła AltStore
+        run: |
+          V="${{ steps.v.outputs.version }}"; B="${{ steps.v.outputs.build }}"
+          SIZE=$(stat -f%z PlanZST.ipa)
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/PlanZST.ipa"
+          DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          jq --arg v "$V" --arg b "$B" --arg url "$URL" --arg date "$DATE" --argjson size "$SIZE" \
+             --rawfile notes altstore/whatsnew.txt '
+            .apps[0].versions = ([{version: $v, buildVersion: $b, date: $date,
+                localizedDescription: ($notes | rtrimstr("\n")), downloadURL: $url, size: $size, minOSVersion: "17.0"}]
+              + (.apps[0].versions | map(select(.version != $v))))
+            | .news = ([{title: ("Plan ZST " + $v), identifier: ("release-" + $v), date: $date,
+                caption: ($notes | rtrimstr("\n")), tintColor: "#286DC0", appID: "pl.zst.plan", notify: true}]
+              + (.news | map(select(.identifier != ("release-" + $v)))))' \
+             altstore/source.json > source.tmp && mv source.tmp altstore/source.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add altstore/source.json
+          git commit -m "AltStore: wersja $V" && git push origin HEAD:main

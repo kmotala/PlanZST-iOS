@@ -1,0 +1,31 @@
+{
+  "name": "Plan ZST",
+  "identifier": "pl.zst.plan.source",
+  "subtitle": "Plan lekcji ZST w Turku",
+  "description": "Źródło AltStore z aplikacją Plan ZST: plan lekcji Zespołu Szkół Technicznych w Turku z przypomnieniami przed lekcją.",
+  "iconURL": "https://raw.githubusercontent.com/kmotala/PlanZST-iOS/main/altstore/icon.png",
+  "headerURL": "https://raw.githubusercontent.com/kmotala/PlanZST-iOS/main/altstore/header.png",
+  "website": "https://github.com/kmotala/PlanZST-iOS",
+  "sourceURL": "https://raw.githubusercontent.com/kmotala/PlanZST-iOS/main/altstore/source.json",
+  "tintColor": "#286DC0",
+  "nsfw": false,
+  "featuredApps": ["pl.zst.plan"],
+  "apps": [
+    {
+      "name": "Plan ZST",
+      "bundleIdentifier": "pl.zst.plan",
+      "developerName": "GeekPL",
+      "subtitle": "Plan lekcji z przypomnieniami",
+      "localizedDescription": "Plan lekcji Zespołu Szkół Technicznych w Turku, pobierany prosto ze strony szkoły.\n\n• Wybór klasy i grupy\n• Podgląd planu innej klasy\n• Kolorowe karty przedmiotów, motyw jasny i ciemny\n• Przypomnienie przed lekcją (domyślnie 9 minut) z przedmiotem i salą\n• Wybór dźwięku powiadomienia\n• Działa offline z zapisanej kopii planu",
+      "iconURL": "https://raw.githubusercontent.com/kmotala/PlanZST-iOS/main/altstore/icon.png",
+      "tintColor": "#286DC0",
+      "category": "utilities",
+      "versions": [],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
